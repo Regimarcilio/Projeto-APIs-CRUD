@@ -24,7 +24,7 @@ export const getUsuario = async (req, res) => {
     const id = req.params.id;
 
     try {
-        const usuario = await manipularDB({ id }, dbUsuarios.getUsuario);
+        const usuario = await manipularDB({ id }, dbUsuarios.getUsuarioPublico);
         
         if (usuario == null) {
             res.status(404).json('Usuário não encontrado no banco de dados!');

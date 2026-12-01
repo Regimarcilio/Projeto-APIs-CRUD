@@ -91,6 +91,9 @@ Corpo do `POST`: `{ "usuario": { "usuario": "Nome", "email": "...", "senha": "..
 No `PUT`, só são aceitos `usuario`, `email` e `senha`; admin também pode alterar
 `admin` e `ativo`. A senha enviada no `PUT` é gravada com hash.
 
+As respostas de `GET /usuarios` e `GET /usuarios/:id` **não** incluem o campo
+`senha`: o hash só é lido internamente no login e nas alterações.
+
 ---
 
 ## Estrutura

@@ -1,8 +1,15 @@
 import { ObjectId } from "mongodb";
 import { DB_NAME } from "./db.js";
 
-export const getUsuarios = async (con) => await con.db(DB_NAME).collection("Usuarios").find({}).toArray();
+// Leituras expostas pela API nunca devolvem o hash da senha.
+const SEM_SENHA = { projection: { senha: 0 } };
+
+export const getUsuarios = async (con) => await con.db(DB_NAME).collection("Usuarios").find({}, SEM_SENHA).toArray();
+
+// Uso interno (login, autorização, atualização): precisa do documento completo.
 export const getUsuario = async (con, usuario) => await con.db(DB_NAME).collection("Usuarios").findOne({_id: new ObjectId(usuario.id)});
+
+export const getUsuarioPublico = async (con, usuario) => await con.db(DB_NAME).collection("Usuarios").findOne({_id: new ObjectId(usuario.id)}, SEM_SENHA);
 
 export const getUsuarioEmail = async (con, user) => await con
     .db(DB_NAME)
