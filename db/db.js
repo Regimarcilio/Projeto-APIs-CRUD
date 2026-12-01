@@ -1,6 +1,8 @@
 import { MongoClient } from "mongodb";
 import 'dotenv/config';
 
+export const DB_NAME = process.env.MONGODB_DB || "projeto_4info3";
+
 const conexao = async () => {
     const URI = process.env.MONGODB_URI;
     const client = new MongoClient(URI);

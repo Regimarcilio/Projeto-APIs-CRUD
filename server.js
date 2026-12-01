@@ -1,10 +1,12 @@
 import express from 'express';
+import cors from 'cors';
 import { routerGaragem } from './routes/garage.js';
 import { routerUsuario } from './routes/usuarios.js';
 import { autenticarToken } from './middlewares/auth.js';
 import { loginUsuario } from './controller/auth.js';
 
 const app = express();
+app.use(cors());
 app.use(express.json());
 
 app.use('/garagem', autenticarToken, routerGaragem);

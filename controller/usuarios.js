@@ -3,6 +3,8 @@ import * as dbUsuarios from "../db/usuarios.js";
 import { manipularDB } from "../db/db.js";
 import 'dotenv/config';
 
+const CAMPOS_USUARIO = ['usuario', 'email', 'senha'];
+
 export const getUsuarios = async (req, res) => {
     try {
         const usuarios = await manipularDB({}, dbUsuarios.getUsuarios);
@@ -51,7 +53,11 @@ export const deleteUsuario = async (req, res) => {
 
 export const attUsuario = async (req, res) => {
     const id = req.params.id;
-    const usuario = req.body.usuario;
+    const dados = req.body?.usuario;
+
+    if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
+        return res.status(400).json('Informe os dados do usuário no campo "usuario"!');
+    }
 
     try {
         const usuarioExistente = await manipularDB({ id }, dbUsuarios.getUsuario);
@@ -60,15 +66,35 @@ export const attUsuario = async (req, res) => {
            return res.status(404).json('Usuário não encontrado no banco de dados!');
         }
 
-        if (usuario.email) {
-            const emailExistente = await manipularDB({ email: usuario.email }, dbUsuarios.getUsuarioEmail);
+        // Admin pode alterar perfil de acesso e status; usuário comum, apenas os próprios dados.
+        const permitidos = req.usuario?.admin
+            ? [...CAMPOS_USUARIO, 'admin', 'ativo']
+            : CAMPOS_USUARIO;
+
+        const alteracoes = Object.fromEntries(
+            Object.entries(dados).filter(([chave]) => permitidos.includes(chave))
+        );
+
+        if (!Object.keys(alteracoes).length) {
+            return res.status(400).json('Nenhum campo válido para atualização foi informado!');
+        }
+
+        if (alteracoes.email && alteracoes.email !== usuarioExistente.email) {
+            const emailExistente = await manipularDB({ email: alteracoes.email }, dbUsuarios.getUsuarioEmail);
             if (emailExistente) {
                 return res.status(400).json("Este email já está cadastrado no banco de dados!");
             }
         }
-        
-        for (let [chave, valor] of Object.entries(usuario)){
-            if (valor == ''){
+
+        if (alteracoes.senha) {
+            const salt = await bcrypt.genSalt();
+            alteracoes.senha = await bcrypt.hash(alteracoes.senha, salt);
+        }
+
+        for (let [chave, valor] of Object.entries(alteracoes)){
+            if (chave === 'senha' && !valor) continue;
+
+            if (valor === ''){
                 delete usuarioExistente[chave];
             } else {
                 usuarioExistente[chave] = valor;
@@ -82,6 +108,7 @@ export const attUsuario = async (req, res) => {
         return res.status(200).json(resposta);
     } catch (e) {
         console.error(e)
+        return res.status(500).json('Erro interno! Tente novamente em alguns instantes!');
     }
 };
 
